@@ -1,16 +1,49 @@
 const CONFIG = {
   name: "Bruma Studio",
   tagline: "Un buen corte cambia el día. Ven por el tuyo.",
+  category: "BARBERÍA · BOGOTÁ",
   whatsapp: "57313451050",
   address: "Cra. 13 # 63-28, Chapinero, Bogotá",
   hours: "Lun–Sáb · 9:00 a.m. – 8:00 p.m.",
+  photos: {
+    hero: {
+      src: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1600&q=80",
+      alt: "Barbero trabajando con precisión en un corte"
+    },
+    studio: [
+      {
+        src: "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=78",
+        alt: "Interior acogedor de una barbería"
+      },
+      {
+        src: "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=640&q=78",
+        alt: "Herramientas de barbería preparadas para un corte"
+      }
+    ]
+  },
   services: [
     { id: "corte-clasico", name: "Corte Clásico", description: "Corte a tu medida, lavado y acabado.", duration: 30, price: 20000 },
     { id: "corte-barba", name: "Corte + Barba", description: "Un look completo, pulido y con estilo.", duration: 45, price: 35000 },
     { id: "perfilado-barba", name: "Perfilado de Barba", description: "Diseño, toalla caliente y acabado preciso.", duration: 25, price: 18000 },
     { id: "ritual-vip", name: "Ritual VIP", description: "Corte, barba y un momento para desconectar.", duration: 60, price: 55000 }
   ],
-  professionals: ["Andrés", "Mateo", "Santiago"],
+  professionals: [
+    {
+      name: "Andrés",
+      specialty: "Cortes clásicos · Degradados",
+      photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=76"
+    },
+    {
+      name: "Mateo",
+      specialty: "Barba · Diseño de perfil",
+      photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=76"
+    },
+    {
+      name: "Santiago",
+      specialty: "Corte moderno · Ritual VIP",
+      photo: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=76"
+    }
+  ],
   appointmentTimes: [
     "9:00 a. m.", "10:00 a. m.", "11:00 a. m.", "12:00 p. m.",
     "1:00 p. m.", "2:00 p. m.", "3:00 p. m.", "4:00 p. m.",
@@ -40,7 +73,21 @@ function setBusinessDetails() {
       element.textContent = CONFIG[key];
     }
   });
+  document.querySelectorAll("[data-business-mark]").forEach((element) => {
+    element.textContent = CONFIG.name.trim().charAt(0).toUpperCase();
+  });
   document.querySelector("#current-year").textContent = new Date().getFullYear();
+
+  const heroPhoto = document.querySelector('[data-photo="hero"]');
+  heroPhoto.src = CONFIG.photos.hero.src;
+  heroPhoto.alt = CONFIG.photos.hero.alt;
+
+  CONFIG.photos.studio.forEach((photo, index) => {
+    const image = document.querySelector(`[data-photo="studio-${index}"]`);
+    if (!image) return;
+    image.src = photo.src;
+    image.alt = photo.alt;
+  });
 }
 
 function renderServices() {
@@ -48,15 +95,33 @@ function renderServices() {
     const card = document.createElement("article");
     card.className = "service-card";
     card.dataset.serviceId = service.id;
-    card.innerHTML = `
-      <div class="service-card__number"><span>0${index + 1} / SERVICIO</span><span>${service.duration} min</span></div>
-      <h3>${service.name}</h3>
-      <p class="service-card__description">${service.description}</p>
-      <div class="service-card__bottom">
-        <span class="service-card__price">${formatPrice(service.price)}</span>
-        <button class="service-card__button" type="button" data-select-service="${service.id}" aria-pressed="false">Seleccionar</button>
-      </div>
-    `;
+    const number = document.createElement("div");
+    number.className = "service-card__number";
+    const indexLabel = document.createElement("span");
+    indexLabel.textContent = `${String(index + 1).padStart(2, "0")} / SERVICIO`;
+    const duration = document.createElement("span");
+    duration.textContent = `${service.duration} min`;
+    number.append(indexLabel, duration);
+
+    const heading = document.createElement("h3");
+    heading.textContent = service.name;
+    const description = document.createElement("p");
+    description.className = "service-card__description";
+    description.textContent = service.description;
+
+    const bottom = document.createElement("div");
+    bottom.className = "service-card__bottom";
+    const price = document.createElement("span");
+    price.className = "service-card__price";
+    price.textContent = formatPrice(service.price);
+    const button = document.createElement("button");
+    button.className = "service-card__button";
+    button.type = "button";
+    button.dataset.selectService = service.id;
+    button.setAttribute("aria-pressed", "false");
+    button.textContent = "Seleccionar";
+    bottom.append(price, button);
+    card.append(number, heading, description, bottom);
     serviceList.append(card);
 
     const option = document.createElement("option");
@@ -65,10 +130,10 @@ function renderServices() {
     serviceSelect.append(option);
   });
 
-  CONFIG.professionals.forEach((name) => {
+  CONFIG.professionals.forEach((professional) => {
     const option = document.createElement("option");
-    option.value = name;
-    option.textContent = name;
+    option.value = professional.name;
+    option.textContent = professional.name;
     professionalSelect.append(option);
   });
 
@@ -77,6 +142,54 @@ function renderServices() {
     option.value = time;
     option.textContent = time;
     timeSelect.append(option);
+  });
+}
+
+function renderProfessionals() {
+  const professionalList = document.querySelector("#professional-list");
+
+  CONFIG.professionals.forEach((professional, index) => {
+    const card = document.createElement("article");
+    card.className = "professional-card";
+
+    const portrait = document.createElement("div");
+    portrait.className = "professional-card__portrait";
+    const image = document.createElement("img");
+    image.src = professional.photo;
+    image.alt = `Retrato de ${professional.name}`;
+    image.loading = "lazy";
+    image.decoding = "async";
+    portrait.append(image);
+
+    const details = document.createElement("div");
+    details.className = "professional-card__details";
+    const number = document.createElement("span");
+    number.className = "professional-card__number";
+    number.textContent = `PROFESIONAL 0${index + 1}`;
+    const name = document.createElement("h3");
+    name.textContent = professional.name;
+    const specialty = document.createElement("p");
+    specialty.textContent = professional.specialty;
+    const action = document.createElement("span");
+    action.className = "professional-card__action";
+    action.textContent = "Elegir profesional ↗";
+    details.append(number, name, specialty, action);
+    card.append(portrait, details);
+
+    card.addEventListener("click", () => {
+      professionalSelect.value = professional.name;
+      scrollToBooking();
+    });
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `Elegir a ${professional.name}`);
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        card.click();
+      }
+    });
+    professionalList.append(card);
   });
 }
 
@@ -90,11 +203,16 @@ function selectService(serviceId) {
   });
 }
 
+function scrollToBooking() {
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  document.querySelector("#reserva").scrollIntoView({ behavior });
+}
+
 serviceList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-select-service]");
   if (!button) return;
   selectService(button.dataset.selectService);
-  document.querySelector("#reserva").scrollIntoView({ behavior: "smooth" });
+  scrollToBooking();
 });
 
 serviceSelect.addEventListener("change", () => {
@@ -110,6 +228,58 @@ function localDateString(date) {
 }
 
 dateInput.min = localDateString(new Date());
+
+function initializePageMotion() {
+  document.documentElement.classList.add("motion-ready");
+
+  if (!("IntersectionObserver" in window)) {
+    document.querySelector("[data-photo-moment]")?.classList.add("is-visible");
+    const quickBook = document.querySelector("#quick-book");
+    if (quickBook) {
+      quickBook.classList.add("is-visible");
+      quickBook.setAttribute("aria-hidden", "false");
+      quickBook.tabIndex = 0;
+    }
+    return;
+  }
+
+  const photoMoment = document.querySelector("[data-photo-moment]");
+  if (photoMoment && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    photoMoment.classList.add("photo-moment--waiting");
+    const momentObserver = new IntersectionObserver((entries, observer) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        photoMoment.classList.add("is-visible");
+        observer.disconnect();
+      }
+    }, { threshold: 0.25 });
+    momentObserver.observe(photoMoment);
+  } else {
+    photoMoment?.classList.add("is-visible");
+  }
+
+  const quickBook = document.querySelector("#quick-book");
+  const heroAction = document.querySelector(".hero__actions");
+  const bookingCard = document.querySelector(".booking-card");
+  if (!quickBook || !heroAction || !bookingCard) return;
+
+  let heroActionVisible = true;
+  let bookingCardVisible = false;
+  const updateQuickBook = () => {
+    const isVisible = !heroActionVisible && !bookingCardVisible;
+    quickBook.classList.toggle("is-visible", isVisible);
+    quickBook.setAttribute("aria-hidden", String(!isVisible));
+    quickBook.tabIndex = isVisible ? 0 : -1;
+  };
+  const actionObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.target === heroAction) heroActionVisible = entry.isIntersecting;
+      if (entry.target === bookingCard) bookingCardVisible = entry.isIntersecting;
+    });
+    updateQuickBook();
+  }, { threshold: 0.05 });
+  actionObserver.observe(heroAction);
+  actionObserver.observe(bookingCard);
+}
 
 bookingForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -156,3 +326,5 @@ bookingForm.addEventListener("submit", (event) => {
 
 setBusinessDetails();
 renderServices();
+renderProfessionals();
+initializePageMotion();
